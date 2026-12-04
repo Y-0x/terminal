@@ -63,8 +63,20 @@ jobs:
           java -version
           sdkmanager --list_installed | grep -E "platforms;android|build-tools|ndk;|cmake;" || true
 
+      - name: Diagnose the Kotlin DSL plugin download
+        run: |
+          set -x
+          base=https://plugins.gradle.org/m2/org/gradle/kotlin
+          curl -sSL -o /tmp/plugin.pom -w 'pom %{http_code} %{size_download}\n' \
+            "$base/kotlin-dsl/org.gradle.kotlin.kotlin-dsl.gradle.plugin/6.7.6/org.gradle.kotlin.kotlin-dsl.gradle.plugin-6.7.6.pom"
+          curl -sSL -o /tmp/plugin.jar -w 'jar %{http_code} %{size_download}\n' \
+            "$base/gradle-kotlin-dsl-plugins/6.7.6/gradle-kotlin-dsl-plugins-6.7.6.jar"
+          ls -l /tmp/plugin.pom /tmp/plugin.jar
+          sha256sum /tmp/plugin.pom /tmp/plugin.jar
+          cat "$HOME/.m2/settings.xml" 2>/dev/null || true
+
       - name: Unit tests
-        run: ./gradlew --no-daemon --console=plain --stacktrace --warning-mode=all :app:testDebugUnitTest
+        run: ./gradlew --no-daemon --console=plain --stacktrace --warning-mode=all --info :app:testDebugUnitTest
 
       - name: Assemble debug APK
         run: ./gradlew --no-daemon --console=plain --stacktrace --warning-mode=all :app:assembleDebug
