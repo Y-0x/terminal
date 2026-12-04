@@ -79,6 +79,14 @@ android {
     }
 }
 
+// The app checks its return values by reading them; the library-wide checker is for the
+// shared modules, whose callers include build systems with their own annotations.
+kotlin {
+    compilerOptions {
+        freeCompilerArgs.add("-Xreturn-value-checker=disable")
+    }
+}
+
 dependencies {
     implementation(project(":vtfx-compose"))
 
