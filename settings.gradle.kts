@@ -73,3 +73,6 @@ include(":vtfx-font-gate-android")
 
 // A sample app with a pseudo host, for manual checks and the emulator end-to-end tests.
 include(":vtfx-sample")
+
+// The terminal app: a real Android shell in a Material 3 Compose UI.
+include(":app")

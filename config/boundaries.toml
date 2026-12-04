@@ -439,6 +439,14 @@ members = [
 allowed_dependencies = ["vtfx-compose"]
 check_classes = false
 
+# The terminal app. It uses the public API of vtfx-compose, must own the PTY (vtfx does not start
+# processes), and is not a library: like the sample, its classes are not checked against the
+# library allowlists (docs/decisions/0088). It still may not call the clipboard or open URLs
+# outside vtfx-gate-android by convention; those calls are reviewed as part of the app.
+[modules.app]
+allowed_dependencies = ["vtfx-compose"]
+check_classes = false
+
 # Classes whose fields and methods only the listed modules may use, directly or through a subtype.
 # Other modules may still name them as types, for example to pass an instance on. Checked in the main
 # classes of every module with check_classes = true (docs/decisions/0088).
