@@ -130,7 +130,7 @@ private fun AppearanceCard(settings: TerminalSettings) {
             for (mode in ThemeMode.entries) {
                 FilterChip(
                     selected = settings.themeMode == mode,
-                    onClick = { settings.setThemeMode(mode) },
+                    onClick = { settings.updateThemeMode(mode) },
                     label = { Text(mode.label()) },
                 )
             }

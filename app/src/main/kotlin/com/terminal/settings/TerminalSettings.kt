@@ -117,7 +117,7 @@ internal class TerminalSettings(context: Context) {
         Logger.i(Logger.SETTINGS, "font size set to $clamped sp")
     }
 
-    fun setThemeMode(mode: ThemeMode) {
+    fun updateThemeMode(mode: ThemeMode) {
         if (mode == themeMode) return
         themeMode = mode
         preferences.edit().putString(KEY_THEME, mode.name).apply()
