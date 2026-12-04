@@ -1,0 +1,135 @@
+# Copyright 2026 The terminal Authors
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+
+name: build
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  # The app and the vtfx libraries use these exact versions (docs/AUDIT.md section 2).
+  ANDROID_PLATFORM: platforms;android-37.0
+  ANDROID_BUILD_TOOLS: build-tools;37.0.0
+  ANDROID_NDK: ndk;28.2.13676358
+  ANDROID_CMAKE: cmake;3.22.1
+
+jobs:
+  build:
+    name: Test and build debug APK
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/setup-java@de7274f081f381c8f8158605e0321c36c376e2e6 # v6.0.1
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+
+      - uses: android-actions/setup-android@9fc6c4e9069bf8d3d10b2204b1fb8f6ef7065407 # v3
+
+      - name: Install Android SDK, NDK, and CMake
+        run: sdkmanager --install "$ANDROID_PLATFORM" "$ANDROID_BUILD_TOOLS" "$ANDROID_NDK" "$ANDROID_CMAKE"
+
+      - name: Versions
+        run: |
+          java -version
+          sdkmanager --list_installed | grep -E "platforms;android|build-tools|ndk;|cmake;" || true
+
+      - name: Unit tests
+        run: ./gradlew --no-daemon --console=plain --stacktrace --warning-mode=all :app:testDebugUnitTest
+
+      - name: Assemble debug APK
+        run: ./gradlew --no-daemon --console=plain --stacktrace --warning-mode=all :app:assembleDebug
+
+      # The library's security gate: every project's dependencies and every library class are
+      # checked against config/boundaries.toml. It is kept in CI as well as in the app build.
+      - name: Module boundary check
+        run: ./gradlew --no-daemon --console=plain --stacktrace checkBoundaries
+
+      - name: Prepare APK
+        run: cp app/build/outputs/apk/debug/app-debug.apk terminal-debug.apk
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: terminal-debug
+          path: terminal-debug.apk
+          if-no-files-found: error
+          retention-days: 30
+
+  release:
+    name: Attach APK to a tag
+    if: startsWith(github.ref, 'refs/tags/')
+    needs: build
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    env:
+      # Secrets cannot be read directly in an if; the job environment can.
+      KEYSTORE_BASE64: ${{ secrets.TERMINAL_KEYSTORE_BASE64 }}
+      KEYSTORE_PASSWORD: ${{ secrets.TERMINAL_KEYSTORE_PASSWORD }}
+      KEY_ALIAS: ${{ secrets.TERMINAL_KEY_ALIAS }}
+      KEY_PASSWORD: ${{ secrets.TERMINAL_KEY_PASSWORD }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: terminal-debug
+          path: release
+
+      - uses: actions/setup-java@de7274f081f381c8f8158605e0321c36c376e2e6 # v6.0.1
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+
+      - uses: android-actions/setup-android@9fc6c4e9069bf8d3d10b2204b1fb8f6ef7065407 # v3
+
+      - name: Install Android SDK, NDK, and CMake
+        run: sdkmanager --install "$ANDROID_PLATFORM" "$ANDROID_BUILD_TOOLS" "$ANDROID_NDK" "$ANDROID_CMAKE"
+
+      # Runs only when the signing secrets exist; otherwise the debug APK is the release asset.
+      - name: Build signed release APK
+        if: env.KEYSTORE_BASE64 != ''
+        run: |
+          set -eu
+          printf '%s' "$KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/terminal-release.jks"
+          TERMINAL_KEYSTORE_PATH="$RUNNER_TEMP/terminal-release.jks" \
+          TERMINAL_KEYSTORE_PASSWORD="$KEYSTORE_PASSWORD" \
+          TERMINAL_KEY_ALIAS="$KEY_ALIAS" \
+          TERMINAL_KEY_PASSWORD="$KEY_PASSWORD" \
+            ./gradlew --no-daemon --console=plain --stacktrace :app:assembleRelease
+          cp app/build/outputs/apk/release/app-release.apk release/terminal-release.apk
+
+      - name: Create GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" release/*.apk \
+            --title "terminal $GITHUB_REF_NAME" \
+            --generate-notes

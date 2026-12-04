@@ -5,3 +5,16 @@ build/
 local.properties
 .idea/
 *.iml
+.DS_Store
+
+# Disposable build output and native intermediates.
+.cxx/
+captures/
+*.apk
+*.aab
+
+# Signing material never belongs in a public repository. CI decodes it from GitHub Secrets.
+*.jks
+*.keystore
+keystore.properties
+signing/
