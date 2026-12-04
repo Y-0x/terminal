@@ -109,7 +109,7 @@ internal class TerminalSettings(context: Context) {
         }
     }
 
-    fun setFontSize(value: Float) {
+    fun updateFontSize(value: Float) {
         val clamped = clampFontSize(value)
         if (clamped == fontSize) return
         fontSize = clamped

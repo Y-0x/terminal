@@ -166,7 +166,7 @@ private fun FontSizeSlider(settings: TerminalSettings) {
     Slider(
         value = value,
         onValueChange = { value = it },
-        onValueChangeFinished = { settings.setFontSize(value) },
+        onValueChangeFinished = { settings.updateFontSize(value) },
         valueRange = TerminalSettings.MIN_FONT_SIZE..TerminalSettings.MAX_FONT_SIZE,
         steps = 23,
     )
