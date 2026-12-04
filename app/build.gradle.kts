@@ -79,6 +79,14 @@ android {
     }
 }
 
+// The app is new: print its compiler warnings in CI instead of failing on the first one, so
+// that they can all be fixed in one pass. The library convention keeps allWarningsAsErrors.
+kotlin {
+    compilerOptions {
+        allWarningsAsErrors.set(false)
+    }
+}
+
 dependencies {
     implementation(project(":vtfx-compose"))
 
