@@ -17,7 +17,9 @@
 package com.terminal.ui
 
 import android.content.Context
+import android.content.pm.PackageInfo
 import android.content.pm.PackageManager
+import android.os.Build
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -339,8 +341,16 @@ private fun ThemeMode.label(): String =
 
 private fun packageVersion(context: Context): String =
     try {
-        context.packageManager.getPackageInfo(context.packageName, 0).versionName ?: "1.0.0"
+        val info = packageInfo(context.packageManager, context.packageName)
+        info.versionName ?: "1.0.0"
     } catch (error: PackageManager.NameNotFoundException) {
         Logger.w(Logger.SETTINGS, "could not read the package version", error)
         "1.0.0"
+    }
+
+private fun packageInfo(manager: PackageManager, packageName: String): PackageInfo =
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+        manager.getPackageInfo(packageName, PackageManager.PackageInfoFlags.of(0))
+    } else {
+        @Suppress("DEPRECATION") manager.getPackageInfo(packageName, 0)
     }
