@@ -198,8 +198,17 @@ Java_com_terminal_pty_NativePty_create(JNIEnv *env, jobject thiz, jstring execut
     }
 
     int error_pipe[2];
-    if (pipe2(error_pipe, O_CLOEXEC) != 0) {
-        LOGE("pipe2 failed: %s", strerror(errno));
+    if (pipe(error_pipe) != 0) {
+        LOGE("pipe failed: %s", strerror(errno));
+        close(master);
+        goto fail_strings;
+    }
+    // pipe2 is not declared for Android unless _GNU_SOURCE is set, so set the flag explicitly.
+    if (fcntl(error_pipe[0], F_SETFD, FD_CLOEXEC) != 0 ||
+        fcntl(error_pipe[1], F_SETFD, FD_CLOEXEC) != 0) {
+        LOGE("FD_CLOEXEC on the error pipe failed: %s", strerror(errno));
+        close(error_pipe[0]);
+        close(error_pipe[1]);
         close(master);
         goto fail_strings;
     }
