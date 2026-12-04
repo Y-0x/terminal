@@ -100,11 +100,15 @@ internal class TerminalSettings(context: Context) {
         )
         fontExecutor.execute {
             val loaded = fontStore.load()
-            mainHandler.post {
-                fonts = loaded.fonts
-                fontsLoaded = true
-                fontMessage =
-                    if (loaded.problems.isEmpty()) null else loaded.problems.joinToString("\n")
+            if (
+                !mainHandler.post {
+                    fonts = loaded.fonts
+                    fontsLoaded = true
+                    fontMessage =
+                        if (loaded.problems.isEmpty()) null else loaded.problems.joinToString("\n")
+                }
+            ) {
+                Logger.w(Logger.SETTINGS, "the loaded fonts could not be posted to the main thread")
             }
         }
     }
@@ -137,19 +141,26 @@ internal class TerminalSettings(context: Context) {
         val resolver = appContext.contentResolver
         fontExecutor.execute {
             val result = fontStore.import({ resolver.openInputStream(uri) }, face = null)
-            mainHandler.post {
-                when (result) {
-                    is FontStore.ImportResult.Imported -> {
-                        fonts = result.fonts
-                        fontMessage = "Font imported: ${result.fonts.size} families in use."
-                        Logger.i(Logger.FONTS, result.report.trim())
+            if (
+                !mainHandler.post {
+                    when (result) {
+                        is FontStore.ImportResult.Imported -> {
+                            fonts = result.fonts
+                            fontMessage = "Font imported: ${result.fonts.size} families in use."
+                            Logger.i(Logger.FONTS, result.report.trim())
+                        }
+                        is FontStore.ImportResult.Failed -> {
+                            fontMessage = result.message
+                            Logger.w(Logger.FONTS, result.message)
+                        }
+                        FontStore.ImportResult.Cancelled -> Unit
                     }
-                    is FontStore.ImportResult.Failed -> {
-                        fontMessage = result.message
-                        Logger.w(Logger.FONTS, result.message)
-                    }
-                    FontStore.ImportResult.Cancelled -> Unit
                 }
+            ) {
+                Logger.w(
+                    Logger.SETTINGS,
+                    "the font import result could not be posted to the main thread",
+                )
             }
         }
     }
@@ -158,10 +169,14 @@ internal class TerminalSettings(context: Context) {
     fun resetFonts() {
         fontExecutor.execute {
             fontStore.save(emptyList())
-            mainHandler.post {
-                fonts = emptyList()
-                fontMessage = "Imported fonts removed; using the system monospace font."
-                Logger.i(Logger.FONTS, "imported fonts reset")
+            if (
+                !mainHandler.post {
+                    fonts = emptyList()
+                    fontMessage = "Imported fonts removed; using the system monospace font."
+                    Logger.i(Logger.FONTS, "imported fonts reset")
+                }
+            ) {
+                Logger.w(Logger.SETTINGS, "the font reset could not be posted to the main thread")
             }
         }
     }

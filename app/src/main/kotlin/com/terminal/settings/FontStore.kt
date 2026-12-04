@@ -171,8 +171,12 @@ internal class FontStore(private val directory: File, private val limits: FontLi
 
     /** Saves [fonts] in place of the saved fonts. */
     fun save(fonts: List<SanitizedFont>) {
-        directory.deleteRecursively()
-        directory.mkdirs()
+        val cleared = !directory.exists() || directory.deleteRecursively()
+        val created = directory.isDirectory || directory.mkdirs()
+        if (!cleared || !created) {
+            Logger.e(Logger.FONTS, "could not recreate the font directory")
+            return
+        }
         for ((i, font) in fonts.withIndex()) {
             File(directory, "%03d.ttf".format(i)).writeBytes(font.toByteArray())
         }

@@ -117,7 +117,11 @@ internal fun TerminalScreen(
     var searching by rememberSaveable { mutableStateOf(false) }
     var pendingLink by remember { mutableStateOf<PendingLink?>(null) }
     val notify: (String) -> Unit = { message ->
-        scope.launch { snackbar.showSnackbar(message) }
+        val job = scope.launch {
+            val result = snackbar.showSnackbar(message)
+            Logger.d(Logger.UI, "snackbar result=$result")
+        }
+        Logger.d(Logger.UI, "snackbar job active=${job.isActive}")
     }
 
     Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {

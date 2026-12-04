@@ -58,9 +58,9 @@ internal class SessionManager(private val appContext: Context) {
 
     /** Closes the tab at [index], stopping its shell. The last tab leaves an empty screen. */
     fun closeTab(index: Int) {
-        val tab = tabsState.getOrNull(index) ?: return
-        tabsState.removeAt(index)
-        tab.close()
+        if (index !in tabsState.indices) return
+        val removed = tabsState.removeAt(index)
+        removed.close()
         selectedIndex =
             when {
                 tabsState.isEmpty() -> 0
@@ -68,7 +68,7 @@ internal class SessionManager(private val appContext: Context) {
                 selectedIndex == index -> index.coerceAtMost(tabsState.lastIndex)
                 else -> selectedIndex
             }
-        Logger.i(Logger.SESSION, "closed tab ${tab.id}; ${tabsState.size} open")
+        Logger.i(Logger.SESSION, "closed tab ${removed.id}; ${tabsState.size} open")
         updateService()
     }
 
