@@ -79,6 +79,13 @@ android {
     }
 }
 
+// Temporary: the Kotlin 2.4 problems API hides warning details when -Werror fails the build.
+kotlin {
+    compilerOptions {
+        freeCompilerArgs.add("-Xreport-all-warnings")
+    }
+}
+
 dependencies {
     implementation(project(":vtfx-compose"))
 
