@@ -69,7 +69,7 @@ jobs:
           # artifact fetched before a failure, so a later attempt resumes where the last stopped.
           set -o pipefail
           for attempt in 1 2 3; do
-            if ./gradlew --no-daemon --console=plain --stacktrace --warning-mode=all --info :app:testDebugUnitTest 2>&1 | tee /tmp/gradle-test.log; then
+            if ./gradlew --no-daemon --console=plain --stacktrace --warning-mode=all --info -Pkotlin.compiler.execution.strategy=in-process :app:testDebugUnitTest 2>&1 | tee /tmp/gradle-test.log; then
               exit 0
             fi
             if grep -qE "429|Too Many Requests|Could not resolve|Could not GET|not found in any" /tmp/gradle-test.log && [ "$attempt" -lt 3 ]; then
@@ -79,6 +79,12 @@ jobs:
               exit 1
             fi
           done
+
+      - name: Kotlin daemon log
+        if: failure()
+        run: |
+          cat /tmp/kotlin-daemon.*.log 2>/dev/null || true
+          cat "$HOME"/.kotlin/daemon/*.log 2>/dev/null || true
 
       - name: Upload compiler problems
         if: failure()
