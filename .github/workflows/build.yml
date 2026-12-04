@@ -67,10 +67,8 @@ jobs:
         run: |
           set -x
           base=https://plugins.gradle.org/m2/org/gradle/kotlin
-          curl -sSL -o /tmp/plugin.pom -w 'pom %{http_code} %{size_download}\n' \
-            "$base/kotlin-dsl/org.gradle.kotlin.kotlin-dsl.gradle.plugin/6.7.6/org.gradle.kotlin.kotlin-dsl.gradle.plugin-6.7.6.pom"
-          curl -sSL -o /tmp/plugin.jar -w 'jar %{http_code} %{size_download}\n' \
-            "$base/gradle-kotlin-dsl-plugins/6.7.6/gradle-kotlin-dsl-plugins-6.7.6.jar"
+          curl -sSL -o /tmp/plugin.pom -w '%{http_code} %{size_download}\n' "$base/kotlin-dsl/org.gradle.kotlin.kotlin-dsl.gradle.plugin/6.7.6/org.gradle.kotlin.kotlin-dsl.gradle.plugin-6.7.6.pom"
+          curl -sSL -o /tmp/plugin.jar -w '%{http_code} %{size_download}\n' "$base/gradle-kotlin-dsl-plugins/6.7.6/gradle-kotlin-dsl-plugins-6.7.6.jar"
           ls -l /tmp/plugin.pom /tmp/plugin.jar
           sha256sum /tmp/plugin.pom /tmp/plugin.jar
           cat "$HOME/.m2/settings.xml" 2>/dev/null || true
