@@ -260,7 +260,7 @@ private constructor(
                     ParcelFileDescriptor.adoptFd(result[0])
                 } catch (error: Throwable) {
                     try {
-                        android.system.Os.close(result[0])
+                        ParcelFileDescriptor.adoptFd(result[0]).close()
                     } catch (closeError: Throwable) {
                         Logger.w(Logger.PTY, "closing an unused PTY fd failed", closeError)
                     }
